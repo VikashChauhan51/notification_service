@@ -1,12 +1,14 @@
 mod panic_handling;
 mod problem_details;
+mod request_metrics;
 mod request_tracing;
 
 use axum::Router;
 
-pub fn with_global_error_handling(router: Router) -> Router {
+pub fn with_global_middleware(router: Router) -> Router {
     let router = panic_handling::apply(router);
     let router = problem_details::apply(router);
+    let router = request_metrics::apply(router);
     request_tracing::apply(router)
 }
 
@@ -21,11 +23,11 @@ mod tests {
     use serde_json::json;
     use tower::ServiceExt;
 
-    use super::with_global_error_handling;
+    use super::with_global_middleware;
 
     #[tokio::test]
     async fn converts_http_errors_to_problem_details() {
-        let app = with_global_error_handling(Router::new());
+        let app = with_global_middleware(Router::new());
         let request = Request::builder()
             .uri("/missing")
             .body(Body::empty())
@@ -46,7 +48,7 @@ mod tests {
 
     #[tokio::test]
     async fn converts_handler_panics_to_internal_server_problem_details() {
-        let app = with_global_error_handling(Router::new().route("/panic", get(panic_handler)));
+        let app = with_global_middleware(Router::new().route("/panic", get(panic_handler)));
         let request = Request::builder()
             .uri("/panic")
             .body(Body::empty())
@@ -67,9 +69,8 @@ mod tests {
 
     #[tokio::test]
     async fn maps_structured_response_errors_into_problem_details() {
-        let app = with_global_error_handling(
-            Router::new().route("/invalid", get(validation_error_handler)),
-        );
+        let app =
+            with_global_middleware(Router::new().route("/invalid", get(validation_error_handler)));
         let request = Request::builder()
             .uri("/invalid")
             .body(Body::empty())

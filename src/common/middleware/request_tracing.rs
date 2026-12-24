@@ -1,8 +1,13 @@
 use std::time::Duration;
 
 use axum::{Router, extract::MatchedPath, http::Request};
+use opentelemetry::global;
+use opentelemetry_http::HeaderExtractor;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
+use tracing_opentelemetry::OpenTelemetrySpanExt;
+
+use crate::common::telemetry;
 
 pub(super) fn apply(router: Router) -> Router {
     router.layer(
@@ -14,11 +19,21 @@ pub(super) fn apply(router: Router) -> Router {
                     .map(MatchedPath::as_str)
                     .unwrap_or("unmatched");
 
-                tracing::info_span!(
-                    "http.request",
-                    method = %request.method(),
-                    route,
-                )
+                let span = tracing::info_span!(
+                    "http.server.request",
+                    otel.kind = "server",
+                    "http.request.method" = %request.method(),
+                    "http.route" = route,
+                );
+                if telemetry::tracing_enabled() {
+                    let parent_context = global::get_text_map_propagator(|propagator| {
+                        propagator.extract(&HeaderExtractor(request.headers()))
+                    });
+                    if span.set_parent(parent_context).is_err() {
+                        tracing::debug!(event = "trace_parent_context_rejected");
+                    }
+                }
+                span
             })
             .on_request(|_request: &Request<_>, _span: &Span| {
                 tracing::debug!(event = "http_request_started");
