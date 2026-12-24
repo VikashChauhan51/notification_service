@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug notification_service",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}\\target\\debug\\notification_service.exe",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "cargo build"
+    }
+  ]
+}
