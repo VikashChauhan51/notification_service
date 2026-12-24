@@ -4,7 +4,11 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+async-trait = "0.1"
 axum = "0.8"
+azure_core = "1"
+azure_data_cosmos = "1.1.2"
+chrono = { version = "0.4", features = ["serde"] }
 opentelemetry = { version = "0.33", features = ["logs", "metrics", "trace"] }
 opentelemetry-appender-tracing = "0.33"
 opentelemetry-http = "0.33"
@@ -23,6 +27,7 @@ tracing-opentelemetry = "0.34"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
 utoipa = "6"
 utoipa-swagger-ui = { version = "10", default-features = false, features = ["axum", "url", "vendored"] }
+uuid = { version = "1", features = ["serde", "v4"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
