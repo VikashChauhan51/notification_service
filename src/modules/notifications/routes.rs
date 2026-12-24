@@ -1,6 +1,6 @@
 use axum::Router;
 
-use super::middleware;
+use crate::common::middleware::with_required_traceparent;
 
 pub fn routes() -> Router {
     Router::new()
@@ -8,5 +8,5 @@ pub fn routes() -> Router {
 
 /// Applies business API request policies after its routes have been registered.
 pub fn business_routes(routes: Router) -> Router {
-    middleware::apply_business_policies(routes)
+    with_required_traceparent(routes)
 }

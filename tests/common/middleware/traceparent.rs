@@ -8,7 +8,7 @@ use tower::ServiceExt;
 
 use notification_service::{
     app::create_app, common::middleware::with_global_middleware,
-    notification::routes::business_routes,
+    modules::notifications::routes::business_routes,
 };
 
 #[tokio::test]
