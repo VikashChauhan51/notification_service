@@ -15,10 +15,14 @@ use crate::{
         response::{HealthResponse, HealthStatus},
     },
     modules::notifications::{
-        handlers::subscriptions,
+        handlers::{deliveries, notifications, subscriptions},
         models::{
-            CreateSubscriptionRequest, CreateSubscriptionResponse, SubscriptionCreationStatus,
-            SubscriptionVerification,
+            CreateNotificationRequest, CreateNotificationResponse, CreateSubscriptionRequest,
+            CreateSubscriptionResponse, DeliveryApiStatus, DeliveryResolutionStatus,
+            DeliveryResponse, ListNotificationsResponse, NotificationApiStatus,
+            NotificationResponse, NotificationSummary, SubscriptionApiStatus,
+            SubscriptionCreationStatus, SubscriptionResponse, SubscriptionVerification,
+            UpdateSubscriptionRequest,
         },
     },
 };
@@ -29,21 +33,44 @@ use crate::{
         health_check::handler,
         liveness::handler,
         readiness::handler,
-        subscriptions::create_subscription
+        notifications::create_notification,
+        notifications::get_notification,
+        notifications::list_notifications,
+        subscriptions::create_subscription,
+        subscriptions::get_subscription,
+        subscriptions::update_subscription,
+        subscriptions::pause_subscription,
+        subscriptions::resume_subscription,
+        subscriptions::delete_subscription,
+        deliveries::get_delivery
     ),
     components(schemas(
         HealthResponse,
         HealthStatus,
+        CreateNotificationRequest,
+        CreateNotificationResponse,
+        NotificationResponse,
+        NotificationSummary,
+        ListNotificationsResponse,
+        NotificationApiStatus,
+        DeliveryResolutionStatus,
         CreateSubscriptionRequest,
         CreateSubscriptionResponse,
+        UpdateSubscriptionRequest,
+        SubscriptionResponse,
+        SubscriptionApiStatus,
         SubscriptionCreationStatus,
         SubscriptionVerification,
+        DeliveryResponse,
+        DeliveryApiStatus,
         ProblemDetails,
         ProblemError
     )),
     tags(
         (name = "health", description = "Health probe endpoints"),
-        (name = "subscriptions", description = "Notification subscription endpoints")
+        (name = "notifications", description = "Notification endpoints"),
+        (name = "subscriptions", description = "Notification subscription endpoints"),
+        (name = "deliveries", description = "Subscription delivery endpoints")
     ),
     modifiers(&BusinessTraceparentModifier)
 )]

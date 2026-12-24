@@ -475,7 +475,7 @@ All tenant and subject identifiers are validated against trusted identity and au
 ### 8.2.1 Create notification
 
 ```http
-POST /v1/{tenantId}/subjects/{subjectId}/notifications
+POST /api/v1/{tenantId}/subjects/{subjectId}/notifications
 Idempotency-Key: <unique-request-key>
 Content-Type: application/json
 ```
@@ -536,6 +536,9 @@ Response: `201 Created`
 }
 ```
 
+The current endpoint implementation is a stub: it returns a representative
+`201 Created` response and does not persist the notification.
+
 `deliveryResolutionStatus` describes optional callback processing. It does not represent email or SMS delivery.
 
 If the same idempotency key and payload are submitted again, return the original resource. Reusing the key with a different payload returns `409 Conflict`.
@@ -543,7 +546,7 @@ If the same idempotency key and payload are submitted again, return the original
 ### 8.2.2 Get notification by ID
 
 ```http
-GET /v1/{tenantId}/subjects/{subjectId}/notifications/{notificationId}
+GET /api/v1/{tenantId}/subjects/{subjectId}/notifications/{notificationId}
 ```
 
 Response: `200 OK`
@@ -570,11 +573,12 @@ Response: `200 OK`
 ```
 
 Return `404` when the resource is absent or not visible to the caller.
+The current stub returns representative data without looking up a notification.
 
 ### 8.2.3 List notifications
 
 ```http
-GET /v1/{tenantId}/subjects/{subjectId}/notifications?type=invoice.approved&after=2026-12-01T00:00:00Z&limit=50
+GET /api/v1/{tenantId}/subjects/{subjectId}/notifications?type=invoice.approved&after=2026-12-01T00:00:00Z&limit=50
 ```
 
 Supported filters:
@@ -623,6 +627,8 @@ Requirements:
 - Use opaque continuation tokens.
 - Avoid arbitrary cross-tenant searches.
 - Consumers must tolerate concurrent writes and deduplicate by notification ID.
+
+The current stub returns an empty page and does not query notification storage.
 
 ### 8.2.4 Read-state extension
 
@@ -682,17 +688,18 @@ Response: `202 Accepted`
 ### 8.3.2 Get subscription
 
 ```http
-GET /v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}
+GET /api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}
 ```
 
 Response: `200 OK`
 
 Return the subscription metadata without exposing the opaque token.
+The current stub returns representative metadata without looking up a subscription.
 
 ### 8.3.3 Update subscription
 
 ```http
-PATCH /v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}
+PATCH /api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}
 If-Match: "<etag>"
 ```
 
@@ -706,34 +713,40 @@ Request:
 ```
 
 A callback URL or credential change must trigger the required verification process before the updated configuration becomes active.
+The current stub returns representative updated metadata without persisting changes.
 
 ### 8.3.4 Pause subscription
 
 ```http
-POST /v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/pause
+POST /api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/pause
 ```
 
 Response: `200 OK`
 
+The current stub acknowledges the request without changing subscription state.
+
 ### 8.3.5 Resume subscription
 
 ```http
-POST /v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/resume
+POST /api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/resume
 ```
 
 A subscription requiring verification must be verified before becoming active again.
 
 Response: `200 OK`
 
+The current stub acknowledges the request without changing subscription state.
+
 ### 8.3.6 Delete subscription
 
 ```http
-DELETE /v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}
+DELETE /api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}
 ```
 
 Response: `204 No Content`
 
 Deletion must follow the configured retention and queued-delivery cancellation policy.
+The current stub returns `204 No Content` without deleting a subscription.
 
 ### 8.3.7 Verify callback endpoint
 
@@ -774,7 +787,7 @@ Only successful verification activates the subscription.
 ### 8.4.1 Get delivery status
 
 ```http
-GET /v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/deliveries/{deliveryId}
+GET /api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/deliveries/{deliveryId}
 ```
 
 Response: `200 OK`
@@ -795,6 +808,7 @@ Response: `200 OK`
 ```
 
 Only authorized operators or the owning subscriber may inspect delivery information.
+The current stub returns representative delivery status without looking up a delivery.
 
 ### 8.4.2 Administrative delivery replay
 

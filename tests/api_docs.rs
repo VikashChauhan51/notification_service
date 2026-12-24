@@ -51,6 +51,88 @@ fn documents_create_subscription_request_response_and_business_traceparent() {
 }
 
 #[test]
+fn documents_all_public_notification_operations_and_schemas() {
+    let document = ApiDoc::openapi();
+    let operations = [
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/notifications",
+            "post",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/notifications",
+            "get",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/notifications/{notificationId}",
+            "get",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions",
+            "post",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}",
+            "get",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}",
+            "patch",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}",
+            "delete",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/pause",
+            "post",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/resume",
+            "post",
+        ),
+        (
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/deliveries/{deliveryId}",
+            "get",
+        ),
+    ];
+
+    for (path, method) in operations {
+        let item = document
+            .paths
+            .paths
+            .get(path)
+            .unwrap_or_else(|| panic!("{path} should be documented"));
+        let operation = match method {
+            "get" => item.get.as_ref(),
+            "post" => item.post.as_ref(),
+            "patch" => item.patch.as_ref(),
+            "delete" => item.delete.as_ref(),
+            _ => unreachable!(),
+        }
+        .unwrap_or_else(|| panic!("{method} {path} should be documented"));
+        assert!(has_traceparent_parameter(operation), "{method} {path}");
+    }
+
+    let schemas = &document
+        .components
+        .as_ref()
+        .expect("notification schemas should be documented")
+        .schemas;
+    for schema in [
+        "CreateNotificationRequest",
+        "CreateNotificationResponse",
+        "NotificationResponse",
+        "NotificationSummary",
+        "ListNotificationsResponse",
+        "UpdateSubscriptionRequest",
+        "SubscriptionResponse",
+        "DeliveryResponse",
+    ] {
+        assert!(schemas.contains_key(schema), "{schema} schema should exist");
+    }
+}
+
+#[test]
 fn adds_required_traceparent_to_documented_business_operations_only() {
     let mut document = ApiDoc::openapi();
     let business_path = document
