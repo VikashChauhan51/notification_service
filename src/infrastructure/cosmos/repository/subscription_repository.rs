@@ -2,14 +2,10 @@ use async_trait::async_trait;
 use azure_data_cosmos::PartitionKey;
 use uuid::Uuid;
 
-use crate::modules::notifications::{
-    models::Subscription,
-    repository::{RepositoryResult, SubscriptionRepository},
-};
+use crate::modules::notifications::models::Subscription;
 
-use super::{
-    item_repository::CosmosDocument, notifications_db_context::CosmosNotificationsDbContext,
-};
+use super::super::notifications_db_context::CosmosNotificationsDbContext;
+use super::{RepositoryResult, SubscriptionRepository, item_repository::CosmosDocument};
 
 impl CosmosDocument for Subscription {
     fn id(&self) -> Uuid {

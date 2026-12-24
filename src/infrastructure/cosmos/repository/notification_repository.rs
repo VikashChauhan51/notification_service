@@ -2,14 +2,10 @@ use async_trait::async_trait;
 use azure_data_cosmos::PartitionKey;
 use uuid::Uuid;
 
-use crate::modules::notifications::{
-    models::Notification,
-    repository::{NotificationRepository, RepositoryResult},
-};
+use crate::modules::notifications::models::Notification;
 
-use super::{
-    item_repository::CosmosDocument, notifications_db_context::CosmosNotificationsDbContext,
-};
+use super::super::notifications_db_context::CosmosNotificationsDbContext;
+use super::{NotificationRepository, RepositoryResult, item_repository::CosmosDocument};
 
 impl CosmosDocument for Notification {
     fn id(&self) -> Uuid {

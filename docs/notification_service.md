@@ -635,7 +635,7 @@ If required later, introduce a separate consumer-specific read-state resource. D
 ### 8.3.1 Create subscription
 
 ```http
-POST /v1/{tenantId}/subjects/{subjectId}/subscriptions
+POST /api/v1/{tenantId}/subjects/{subjectId}/subscriptions
 Idempotency-Key: <unique-request-key>
 Content-Type: application/json
 ```
@@ -650,6 +650,10 @@ Request:
   "opaqueToken": "<opaque-bearer-token>"
 }
 ```
+
+The current endpoint implementation is a stub: it returns a representative
+`202 Accepted` response and does not persist the subscription or perform
+verification.
 
 The `source` is derived from the authenticated subscribing service identity.
 

@@ -23,6 +23,34 @@ fn documents_health_routes_without_business_traceparent_requirement() {
 }
 
 #[test]
+fn documents_create_subscription_request_response_and_business_traceparent() {
+    let document = ApiDoc::openapi();
+    let operation = document
+        .paths
+        .paths
+        .get("/api/v1/{tenantId}/subjects/{subjectId}/subscriptions")
+        .and_then(|path| path.post.as_ref())
+        .expect("create subscription operation should be documented");
+
+    assert!(operation.request_body.is_some());
+    assert!(operation.responses.responses.contains_key("202"));
+    assert!(has_traceparent_parameter(operation));
+    let schemas = &document
+        .components
+        .as_ref()
+        .expect("subscription schemas should be documented")
+        .schemas;
+    for schema in [
+        "CreateSubscriptionRequest",
+        "CreateSubscriptionResponse",
+        "SubscriptionCreationStatus",
+        "SubscriptionVerification",
+    ] {
+        assert!(schemas.contains_key(schema), "{schema} schema should exist");
+    }
+}
+
+#[test]
 fn adds_required_traceparent_to_documented_business_operations_only() {
     let mut document = ApiDoc::openapi();
     let business_path = document

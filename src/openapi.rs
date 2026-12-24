@@ -14,6 +14,13 @@ use crate::{
         handlers::{health_check, liveness, readiness},
         response::{HealthResponse, HealthStatus},
     },
+    modules::notifications::{
+        handlers::subscriptions,
+        models::{
+            CreateSubscriptionRequest, CreateSubscriptionResponse, SubscriptionCreationStatus,
+            SubscriptionVerification,
+        },
+    },
 };
 
 #[derive(OpenApi)]
@@ -21,15 +28,23 @@ use crate::{
     paths(
         health_check::handler,
         liveness::handler,
-        readiness::handler
+        readiness::handler,
+        subscriptions::create_subscription
     ),
     components(schemas(
         HealthResponse,
         HealthStatus,
+        CreateSubscriptionRequest,
+        CreateSubscriptionResponse,
+        SubscriptionCreationStatus,
+        SubscriptionVerification,
         ProblemDetails,
         ProblemError
     )),
-    tags((name = "health", description = "Health probe endpoints")),
+    tags(
+        (name = "health", description = "Health probe endpoints"),
+        (name = "subscriptions", description = "Notification subscription endpoints")
+    ),
     modifiers(&BusinessTraceparentModifier)
 )]
 pub struct ApiDoc;

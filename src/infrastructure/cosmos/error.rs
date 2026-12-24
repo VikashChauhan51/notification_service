@@ -3,7 +3,7 @@ use std::error::Error;
 use azure_core::http::StatusCode;
 use azure_data_cosmos::CosmosError;
 
-use crate::modules::notifications::repository::RepositoryError;
+use super::repository::RepositoryError;
 
 pub(super) fn map_cosmos_error(error: CosmosError) -> RepositoryError {
     match error.status().status_code() {

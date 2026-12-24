@@ -1,6 +1,6 @@
 use azure_data_cosmos::CosmosClient;
 
-use crate::modules::notifications::repository::RepositoryResult;
+use super::repository::{CosmosItemRepository, RepositoryResult};
 
 pub const SUBSCRIPTIONS_CONTAINER: &str = "Subscriptions";
 pub const NOTIFICATIONS_CONTAINER: &str = "Notifications";
@@ -8,15 +8,12 @@ pub const SUBSCRIPTION_DELIVERIES_CONTAINER: &str = "SubscriptionDeliveries";
 
 pub struct CosmosNotificationsDbContext {
     pub(super) _client: CosmosClient,
-    pub(super) subscriptions: super::item_repository::CosmosItemRepository<
-        crate::modules::notifications::models::Subscription,
-    >,
-    pub(super) notifications: super::item_repository::CosmosItemRepository<
-        crate::modules::notifications::models::Notification,
-    >,
-    pub(super) deliveries: super::item_repository::CosmosItemRepository<
-        crate::modules::notifications::models::SubscriptionDelivery,
-    >,
+    pub(super) subscriptions:
+        CosmosItemRepository<crate::modules::notifications::models::Subscription>,
+    pub(super) notifications:
+        CosmosItemRepository<crate::modules::notifications::models::Notification>,
+    pub(super) deliveries:
+        CosmosItemRepository<crate::modules::notifications::models::SubscriptionDelivery>,
 }
 
 impl CosmosNotificationsDbContext {
@@ -37,9 +34,9 @@ impl CosmosNotificationsDbContext {
 
         Ok(Self {
             _client: client,
-            subscriptions: super::item_repository::CosmosItemRepository::new(subscriptions),
-            notifications: super::item_repository::CosmosItemRepository::new(notifications),
-            deliveries: super::item_repository::CosmosItemRepository::new(deliveries),
+            subscriptions: CosmosItemRepository::new(subscriptions),
+            notifications: CosmosItemRepository::new(notifications),
+            deliveries: CosmosItemRepository::new(deliveries),
         })
     }
 }

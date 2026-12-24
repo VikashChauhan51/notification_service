@@ -5,11 +5,11 @@ use azure_data_cosmos::{ContainerClient, PartitionKey};
 use serde::{Serialize, de::DeserializeOwned};
 use uuid::Uuid;
 
-use crate::modules::notifications::repository::{RepositoryError, RepositoryResult};
+use super::{RepositoryError, RepositoryResult};
 
-use super::error::map_cosmos_error;
+use super::super::error::map_cosmos_error;
 
-pub(super) trait CosmosDocument:
+pub(in crate::infrastructure::cosmos) trait CosmosDocument:
     Clone + Serialize + DeserializeOwned + Send + Sync + 'static
 {
     fn id(&self) -> Uuid;
@@ -18,7 +18,7 @@ pub(super) trait CosmosDocument:
     fn refresh_ttl(&mut self);
 }
 
-pub(super) struct CosmosItemRepository<T> {
+pub(in crate::infrastructure::cosmos) struct CosmosItemRepository<T> {
     container: ContainerClient,
     marker: PhantomData<T>,
 }
@@ -27,7 +27,7 @@ impl<T> CosmosItemRepository<T>
 where
     T: CosmosDocument,
 {
-    pub(super) fn new(container: ContainerClient) -> Self {
+    pub(in crate::infrastructure::cosmos) fn new(container: ContainerClient) -> Self {
         Self {
             container,
             marker: PhantomData,

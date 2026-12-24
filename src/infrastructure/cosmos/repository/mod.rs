@@ -1,10 +1,15 @@
 use async_trait::async_trait;
 use uuid::Uuid;
 
-use super::models::{Notification, Subscription, SubscriptionDelivery};
+use crate::modules::notifications::models::{Notification, Subscription, SubscriptionDelivery};
 
-pub mod error;
+mod error;
+mod item_repository;
+mod notification_repository;
+mod subscription_delivery_repository;
+mod subscription_repository;
 pub use error::RepositoryError;
+pub(super) use item_repository::CosmosItemRepository;
 
 pub type RepositoryResult<T> = Result<T, RepositoryError>;
 
