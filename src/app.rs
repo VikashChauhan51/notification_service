@@ -1,9 +1,11 @@
 use axum::Router;
 
-use crate::{health, notification};
+use crate::{common::middleware::with_global_error_handling, health, notification};
 
 pub fn create_app() -> Router {
-    Router::new()
+    let app = Router::new()
         .merge(health::routes::routes())
-        .merge(notification::routes::routes())
+        .merge(notification::routes::routes());
+
+    with_global_error_handling(app)
 }
