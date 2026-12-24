@@ -3,3 +3,6 @@ mod problem_details;
 
 #[path = "common/middleware/request_tracing.rs"]
 mod request_tracing;
+
+#[path = "common/middleware/traceparent.rs"]
+mod traceparent;

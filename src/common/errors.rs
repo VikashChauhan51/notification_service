@@ -1,7 +1,8 @@
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ProblemDetails {
     #[serde(rename = "type")]
     pub type_uri: &'static str,
@@ -13,7 +14,7 @@ pub struct ProblemDetails {
     pub errors: Option<Vec<ProblemError>>,
 }
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize, ToSchema)]
 pub struct ProblemError {
     pub code: String,
     pub detail: String,
