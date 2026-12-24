@@ -7,8 +7,10 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-use opentelemetry::{KeyValue, global, trace::TracerProvider as _};
+use axum::http::HeaderMap;
+use opentelemetry::{Context, KeyValue, global, trace::TracerProvider as _};
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
+use opentelemetry_http::HeaderExtractor;
 use opentelemetry_otlp::{LogExporter, MetricExporter, SpanExporter};
 use opentelemetry_sdk::{
     Resource, logs::SdkLoggerProvider, metrics::SdkMeterProvider,
@@ -144,6 +146,10 @@ pub fn service_name() -> &'static str {
         .get()
         .map(String::as_str)
         .unwrap_or(env!("CARGO_PKG_NAME"))
+}
+
+pub fn extract_parent_context(headers: &HeaderMap) -> Context {
+    global::get_text_map_propagator(|propagator| propagator.extract(&HeaderExtractor(headers)))
 }
 
 fn env_filter() -> InitResult<EnvFilter> {
