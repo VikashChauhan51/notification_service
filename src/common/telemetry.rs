@@ -3,6 +3,7 @@ use std::{
     env::VarError,
     error::Error,
     io,
+    sync::OnceLock,
     sync::atomic::{AtomicBool, Ordering},
 };
 
@@ -18,6 +19,7 @@ use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitEx
 type InitResult<T> = Result<T, Box<dyn Error + Send + Sync>>;
 
 static TRACING_ENABLED: AtomicBool = AtomicBool::new(false);
+static SERVICE_NAME: OnceLock<String> = OnceLock::new();
 
 pub struct Telemetry {
     logger_provider: Option<SdkLoggerProvider>,
@@ -60,8 +62,12 @@ impl Telemetry {
 pub fn init_telemetry() -> InitResult<Telemetry> {
     let filter = env_filter()?;
     let enabled = sdk_enabled()?;
+    let service_name = configured_service_name()?;
+    SERVICE_NAME
+        .set(service_name.clone())
+        .map_err(|_| io::Error::other("Telemetry has already been initialized"))?;
     let resource = Resource::builder()
-        .with_service_name(service_name()?)
+        .with_service_name(service_name)
         .with_attribute(KeyValue::new("service.version", env!("CARGO_PKG_VERSION")))
         .build();
 
@@ -133,6 +139,13 @@ pub(crate) fn tracing_enabled() -> bool {
     TRACING_ENABLED.load(Ordering::Acquire)
 }
 
+pub fn service_name() -> &'static str {
+    SERVICE_NAME
+        .get()
+        .map(String::as_str)
+        .unwrap_or(env!("CARGO_PKG_NAME"))
+}
+
 fn env_filter() -> InitResult<EnvFilter> {
     match env::var("RUST_LOG") {
         Ok(directives) => Ok(EnvFilter::try_new(directives)?),
@@ -155,7 +168,7 @@ fn sdk_enabled() -> InitResult<bool> {
     }
 }
 
-fn service_name() -> InitResult<String> {
+fn configured_service_name() -> InitResult<String> {
     match env::var("OTEL_SERVICE_NAME") {
         Ok(name) if !name.trim().is_empty() => Ok(name),
         Ok(_) => Err(io::Error::new(

@@ -6,7 +6,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let address = "127.0.0.1:3000";
     let listener = tokio::net::TcpListener::bind(address).await?;
 
-    tracing::info!(event = "server_started", address, "HTTP server started");
+    tracing::info!(
+        event = "server_started",
+        "service.name" = notification_service::common::telemetry::service_name(),
+        address,
+        "HTTP server started"
+    );
 
     let server_result = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())

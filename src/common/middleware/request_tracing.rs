@@ -1,7 +1,11 @@
 use std::time::Duration;
 
-use axum::{Router, extract::MatchedPath, http::Request};
-use opentelemetry::global;
+use axum::{
+    Router,
+    extract::MatchedPath,
+    http::{HeaderMap, Request},
+};
+use opentelemetry::{Context, global, propagation::TextMapPropagator};
 use opentelemetry_http::HeaderExtractor;
 use tower_http::trace::TraceLayer;
 use tracing::Span;
@@ -22,12 +26,13 @@ pub(super) fn apply(router: Router) -> Router {
                 let span = tracing::info_span!(
                     "http.server.request",
                     otel.kind = "server",
+                    "service.name" = telemetry::service_name(),
                     "http.request.method" = %request.method(),
                     "http.route" = route,
                 );
                 if telemetry::tracing_enabled() {
                     let parent_context = global::get_text_map_propagator(|propagator| {
-                        propagator.extract(&HeaderExtractor(request.headers()))
+                        extract_parent_context(request.headers(), propagator)
                     });
                     if span.set_parent(parent_context).is_err() {
                         tracing::debug!(event = "trace_parent_context_rejected");
@@ -54,4 +59,38 @@ pub(super) fn apply(router: Router) -> Router {
                 );
             }),
     )
+}
+
+fn extract_parent_context(headers: &HeaderMap, propagator: &dyn TextMapPropagator) -> Context {
+    propagator.extract(&HeaderExtractor(headers))
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::http::{HeaderMap, HeaderValue};
+    use opentelemetry::trace::TraceContextExt;
+    use opentelemetry_sdk::propagation::TraceContextPropagator;
+
+    use super::extract_parent_context;
+
+    #[test]
+    fn extracts_w3c_traceparent_context() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "traceparent",
+            HeaderValue::from_static("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"),
+        );
+        let propagator = TraceContextPropagator::new();
+
+        let context = extract_parent_context(&headers, &propagator);
+        let span = context.span();
+        let span_context = span.span_context();
+
+        assert_eq!(
+            span_context.trace_id().to_string(),
+            "4bf92f3577b34da6a3ce929d0e0e4736"
+        );
+        assert_eq!(span_context.span_id().to_string(), "00f067aa0ba902b7");
+        assert!(span_context.is_sampled());
+    }
 }

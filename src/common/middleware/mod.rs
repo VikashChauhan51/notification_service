@@ -29,7 +29,7 @@ mod tests {
     async fn converts_http_errors_to_problem_details() {
         let app = with_global_middleware(Router::new());
         let request = Request::builder()
-            .uri("/missing")
+            .uri("/missing?token=secret-value")
             .body(Body::empty())
             .unwrap();
         let response = app.oneshot(request).await.unwrap();
@@ -44,6 +44,7 @@ mod tests {
         assert!(body.contains("\"type\":\"about:blank\""));
         assert!(body.contains("\"status\":404"));
         assert!(body.contains("\"instance\":\"/missing\""));
+        assert!(!body.contains("secret-value"));
     }
 
     #[tokio::test]
