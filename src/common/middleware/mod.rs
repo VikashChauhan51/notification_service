@@ -1,10 +1,13 @@
 mod panic_handling;
 mod problem_details;
+mod request_tracing;
 
 use axum::Router;
 
 pub fn with_global_error_handling(router: Router) -> Router {
-    problem_details::apply(panic_handling::apply(router))
+    let router = panic_handling::apply(router);
+    let router = problem_details::apply(router);
+    request_tracing::apply(router)
 }
 
 #[cfg(test)]

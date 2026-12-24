@@ -64,16 +64,22 @@ async fn extract_errors(headers: &HeaderMap, body: Body) -> Option<Vec<ProblemEr
 
     let body = match to_bytes(body, MAX_ERROR_BODY_SIZE).await {
         Ok(body) => body,
-        Err(error) => {
-            tracing::warn!(%error, "Could not read error response body");
+        Err(_) => {
+            tracing::warn!(
+                event = "error_response_body_read_failed",
+                "Could not read error response body"
+            );
             return None;
         }
     };
 
     match serde_json::from_slice::<ErrorResponse>(&body) {
         Ok(response) => response.errors.filter(|errors| !errors.is_empty()),
-        Err(error) => {
-            tracing::debug!(%error, "Error response did not contain structured errors");
+        Err(_) => {
+            tracing::debug!(
+                event = "error_response_body_not_structured",
+                "Error response did not contain structured errors"
+            );
             None
         }
     }

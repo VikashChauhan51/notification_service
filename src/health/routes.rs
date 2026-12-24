@@ -1,6 +1,6 @@
 use axum::{Json, Router, routing::get};
 
-use super::response::{HealthResponse};
+use super::response::HealthResponse;
 
 pub fn routes() -> Router {
     Router::new()
@@ -14,7 +14,7 @@ async fn health_check() -> Json<HealthResponse> {
 }
 
 async fn liveness() -> Json<HealthResponse> {
-    Json(HealthResponse::healthy()) 
+    Json(HealthResponse::healthy())
 }
 
 async fn readiness() -> Json<HealthResponse> {
