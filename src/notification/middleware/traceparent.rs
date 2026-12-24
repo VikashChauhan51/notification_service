@@ -1,7 +1,7 @@
 use axum::{
-    Json, Router,
+    Router,
     body::Body,
-    http::{HeaderValue, Request, StatusCode, header},
+    http::Request,
     middleware::{self, Next},
     response::{IntoResponse, Response},
 };
@@ -9,7 +9,7 @@ use opentelemetry::{propagation::TextMapPropagator, trace::TraceContextExt};
 use opentelemetry_http::HeaderExtractor;
 use opentelemetry_sdk::propagation::TraceContextPropagator;
 
-use crate::common::errors::{ProblemDetails, ProblemError};
+use crate::common::errors::{CommonHttpError, ProblemDetails, ProblemError};
 
 pub(super) fn apply(routes: Router) -> Router {
     routes.route_layer(middleware::from_fn(require_traceparent))
@@ -37,19 +37,12 @@ async fn require_traceparent(request: Request<Body>, next: Next) -> Response {
 }
 
 fn traceparent_error(instance: &str, code: &str, detail: &str) -> Response {
-    let status = StatusCode::BAD_REQUEST;
-    let problem = ProblemDetails::for_status(
-        status,
-        instance.to_owned(),
-        Some(vec![ProblemError {
+    let error = CommonHttpError::BadRequest;
+    ProblemDetails::from_error(error, instance)
+        .with_detail(detail)
+        .with_errors(vec![ProblemError {
             code: code.to_owned(),
             detail: detail.to_owned(),
-        }]),
-    );
-    let mut response = (status, Json(problem)).into_response();
-    response.headers_mut().insert(
-        header::CONTENT_TYPE,
-        HeaderValue::from_static("application/problem+json"),
-    );
-    response
+        }])
+        .into_response()
 }
