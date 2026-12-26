@@ -1,0 +1,9 @@
+[package]
+name = "notification_application"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+async-trait = "0.1"
+notification_domain = { path = "../domain" }
+uuid = { version = "1", features = ["serde", "v4"] }

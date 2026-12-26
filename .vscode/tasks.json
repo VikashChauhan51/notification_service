@@ -5,7 +5,7 @@
       "label": "cargo build",
       "type": "process",
       "command": "cargo",
-      "args": ["build", "--package", "notification_service"],
+      "args": ["build", "--package", "notification-api"],
       "problemMatcher": ["$rustc"],
       "group": {
         "kind": "build",

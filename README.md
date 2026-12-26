@@ -93,55 +93,30 @@ The following is the proposed repository structure. Individual modules and worke
 ```text
 notification-service/
 │
-├── src/
-│   ├── main.rs
-│   ├── app.rs
-│   │
-│   ├── config/
-│   │   └── mod.rs
-│   │
-│   ├── shared/
-│   │   ├── mod.rs
-│   │   ├── error.rs
-│   │   ├── response.rs
-│   │   └── telemetry.rs
-│   │
-│   ├── health/
-│   │   ├── mod.rs
-│   │   ├── routes.rs
-│   │   └── handlers.rs
-│   │
-│   ├── notification/
-│   │   ├── mod.rs
-│   │   ├── routes.rs
-│   │   ├── handlers.rs
-│   │   ├── models.rs
-│   │   ├── operations/
-│   │   └── repositories/
-│   │
-│   └── subscription/
-│       ├── mod.rs
-│       ├── routes.rs
-│       ├── handlers.rs
-│       ├── models.rs
-│       ├── operations/
-│       └── repositories/
-│
-├── workers/
+├── apps/
+│   ├── api/
+│   │   ├── src/
+│   │   │   ├── main.rs
+│   │   │   ├── bootstrap.rs
+│   │   │   ├── routes/
+│   │   │   ├── handlers/
+│   │   │   ├── health/
+│   │   │   └── common/
+│   │   └── tests/
 │   ├── change-feed-publisher/
-│   ├── subscription-resolver/
-│   ├── delivery-dispatcher/
-│   ├── retry-processor/
-│   ├── verification-worker/
-│   ├── reconciliation-worker/
-│   └── retention-worker/
+│   └── delivery-worker/
 │
-├── tests/
+├── crates/
+│   ├── domain/
+│   ├── application/
+│   ├── contracts/
+│   ├── infrastructure/
+│   └── configuration/
 │
 ├── docs/
 │   ├── architecture.md
-│   ├── database-design.md
-│   └── api-specification.md
+│   ├── api-specification.md
+│   └── notification_service.md
 │
 ├── .env.example
 ├── .gitignore
@@ -150,7 +125,7 @@ notification-service/
 └── README.md
 ```
 
-The API and worker executables can be maintained in a Cargo workspace. The shared domain and infrastructure code should be extracted into reusable crates when the implementation grows.
+The API and workers are maintained as executable members of one Cargo workspace. Shared domain, application, contracts, infrastructure, and configuration code is separated into reusable crates.
 
 ## 4. Prerequisites
 
@@ -183,45 +158,15 @@ rustup component add rustfmt clippy
 
 ## 5. Create the Rust Project
 
-Create the initial Axum API project:
+Create or validate the Cargo workspace:
 
 ```bash
-cargo new notification-service
-cd notification-service
+cargo check --workspace
+cargo test --workspace
+cargo run --package notification-api
 ```
 
-Add the initial dependencies:
-
-```bash
-cargo add axum
-cargo add tokio --features full
-cargo add serde --features derive
-cargo add serde_json
-cargo add tracing
-cargo add tracing-subscriber --features env-filter
-cargo add thiserror
-cargo add anyhow
-```
-
-Add additional dependencies as their corresponding features are implemented:
-
-- Cosmos DB client integration.
-- Azure Service Bus AMQP integration.
-- OpenTelemetry instrumentation.
-- Configuration and environment variable handling.
-- HTTP client for callback delivery.
-- Authentication and authorization.
-- Validation and API documentation.
-
-Validate the initial project:
-
-```bash
-cargo check
-cargo test
-cargo run
-```
-
-Use the current compatible Rust SDK and crate APIs when implementing Azure integrations. Validate the required Cosmos DB and Service Bus capabilities before committing to a particular integration library.
+Use the workspace commands above for validation. Azure Cosmos DB, Service Bus, HTTP delivery, authentication, configuration, and OpenTelemetry integrations should be implemented in the appropriate crate or application package.
 
 ## 6. Configuration
 
@@ -362,29 +307,29 @@ https://notification.example.com/v1
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/tenants/{tenantId}/subjects/{subjectId}/notifications` | Create notification |
-| GET | `/tenants/{tenantId}/subjects/{subjectId}/notifications` | List notifications |
-| GET | `/tenants/{tenantId}/subjects/{subjectId}/notifications/{notificationId}` | Get notification |
+| POST | `/api/v1/{tenantId}/subjects/{subjectId}/notifications` | Create notification |
+| GET | `/api/v1/{tenantId}/subjects/{subjectId}/notifications` | List notifications |
+| GET | `/api/v1/{tenantId}/subjects/{subjectId}/notifications/{notificationId}` | Get notification |
 
 ### Subscriptions
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions` | Register subscription |
-| GET | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}` | Get subscription |
-| PATCH | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}` | Update subscription |
-| POST | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/pause` | Pause subscription |
-| POST | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/resume` | Resume subscription |
-| DELETE | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}` | Delete subscription |
+| POST | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions` | Register subscription |
+| GET | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}` | Get subscription |
+| PATCH | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}` | Update subscription |
+| POST | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/pause` | Pause subscription |
+| POST | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/resume` | Resume subscription |
+| DELETE | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}` | Delete subscription |
 
 ### Deliveries
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/deliveries/{deliveryId}` | Get delivery status |
+| GET | `/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/deliveries/{deliveryId}` | Get delivery status |
 | POST | `/internal/v1/tenants/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}/deliveries/{deliveryId}/replay` | Replay delivery |
 
-Refer to `docs/api-specification.md` for the complete request and response contracts.
+Refer to [docs/api-specification.md](docs/api-specification.md) and [docs/notification_service.md](docs/notification_service.md) for the complete API and solution contracts.
 
 ## 10. Development Workflow
 

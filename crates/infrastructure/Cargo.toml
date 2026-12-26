@@ -1,0 +1,13 @@
+[package]
+name = "notification_infrastructure"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+async-trait = "0.1"
+azure_core = "1"
+azure_data_cosmos = "1.1.2"
+notification_application = { path = "../application" }
+notification_domain = { path = "../domain" }
+serde = { version = "1", features = ["derive"] }
+uuid = { version = "1", features = ["serde", "v4"] }

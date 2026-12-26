@@ -1,26 +1,28 @@
 # Copilot instructions
 
-## Architecture
+## Workspace architecture
 
-- Keep `src/main.rs` focused on process startup, server lifecycle, and shutdown.
-- Use `src/app.rs` as the composition root: assemble routers, inject shared state and dependencies, apply global middleware, and mount business APIs under `/api/v1`.
-- Put reusable technical infrastructure in `src/common` (errors, middleware, telemetry, and metrics). Keep business rules out of `common`.
-- Keep provider-specific adapters under `src/infrastructure` (for example, Cosmos DB client and repository implementations).
-- Keep operational probes in `src/health`. Health endpoints are unversioned and must not require business API headers.
-- Put each business domain under `src/modules/<domain>` (for example, `src/modules/notifications`). Keep its routes, handlers, models, and domain logic together.
-- Keep repository traits close to the business module that owns the data; implement Cosmos-specific repositories under `src/infrastructure/cosmos`.
-- Build one shared Cosmos client and inject it; do not create a client per request or let business logic depend on Cosmos SDK types.
-- Treat the three Cosmos containers as pre-provisioned infrastructure. Preserve their configured hierarchical partition-key paths and use the complete key for point reads/writes.
-- Business modules must not construct their own infrastructure dependencies. Assemble dependencies in `app.rs` and pass them into module routers or state.
-- Do not add placeholder business endpoints. Keep each module's router separate and compose it in `app.rs`.
+- This is a Cargo workspace with executable applications under `apps/` and reusable crates under `crates/`.
+- Keep `apps/api/src/main.rs` limited to process startup, telemetry startup, server lifecycle, and graceful shutdown.
+- Use `apps/api/src/bootstrap.rs` as the API composition root: assemble routers, state, dependencies, middleware, and mount business APIs under `/api/v1`.
+- Keep API routes and handlers under `apps/api/src/routes/` and `apps/api/src/handlers/`. Put operational probes under `apps/api/src/health/`.
+- Keep transport-neutral domain entities and invariants in `crates/domain/`, split by notifications, subscriptions, deliveries, and shared concepts.
+- Keep application use cases and module-owned repository traits in `crates/application/`.
+- Keep HTTP request, response, and OpenAPI contract types in `crates/contracts/`. These types must not contain persistence or domain behavior.
+- Keep provider-specific adapters in `crates/infrastructure/`. Cosmos implementations belong under `crates/infrastructure/src/cosmos/repositories/`.
+- Keep configuration types in `crates/configuration/`.
+- Build one shared Cosmos client and inject it; do not create a Cosmos client per request or let domain/application code depend on Cosmos SDK types.
+- Treat the three Cosmos containers as pre-provisioned infrastructure. Preserve their hierarchical partition-key paths and use the complete key for point reads/writes.
+- Application assemblies must inject infrastructure dependencies into application services and routes. Background executables belong in separate `apps/` packages.
+- Do not add placeholder business endpoints. Implement real use cases or keep only explicitly temporary stubs covered by focused tests.
 
 ## HTTP APIs and documentation
 
 - Mount business routers under `/api/v1`; keep health, Swagger UI (`/swagger-ui/`), and the OpenAPI document (`/api-docs/openapi.json`) outside that prefix.
 - Apply shared business-only policies, including `common::middleware::with_required_traceparent`, to registered business routes. Do not apply those policies globally to health or documentation endpoints.
-- Keep OpenAPI declarations in `src/openapi.rs` and annotate handlers and schemas with Utoipa. Document business operations with their full `/api/v1/...` paths so the traceparent modifier can add the required header.
+- Keep OpenAPI declarations in `apps/api/src/openapi.rs` and annotate handlers and contract schemas with Utoipa. Document business operations with their full `/api/v1/...` paths so the traceparent modifier can add the required header.
 - Preserve the required W3C `traceparent` behavior: missing or invalid values on business endpoints return HTTP 400 Problem Details; health and documentation endpoints remain exempt.
-- Return errors using `ProblemDetails` and `CommonHttpError` from `common::errors`. Use standard defaults where appropriate, and provide safe, user-facing details and stable error codes for actionable validation errors.
+- Return errors using `ProblemDetails` and `CommonHttpError` from `apps/api/src/common/errors.rs`. Use standard defaults where appropriate, and provide safe, user-facing details and stable error codes for actionable validation errors.
 - Preserve HTTP status and `application/problem+json` response semantics. Add required response headers when a status requires them, such as `WWW-Authenticate` for 401 responses.
 
 ## Logging and telemetry
@@ -33,7 +35,7 @@
 
 ## Tests and validation
 
-- Keep tests outside `src`, organized under `tests` by concern. Follow the existing integration-test entrypoint pattern when placing tests in nested folders.
-- Add focused tests for behavior changes, including route scope, error status/body, and traceparent requirements where relevant.
-- Run `cargo fmt --check` and the narrowest relevant test command; run `cargo test` when changes affect shared behavior or route composition.
+- Keep API integration tests under `apps/api/tests/`, organized by concern. Add crate unit tests beside their owning crate when behavior is crate-local.
+- Add focused tests for behavior changes, including route scope, error status/body, traceparent requirements, and repository/domain boundaries where relevant.
+- Run `cargo fmt --all -- --check` and the narrowest relevant test command. Run `cargo test --workspace` for shared behavior or workspace/package composition changes.
 - Preserve the VS Code CodeLLDB configuration. Debugging the service should build it and open Swagger UI after the server reports its listening address.

@@ -1257,14 +1257,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "notification_service"
+name = "notification-api"
 version = "0.1.0"
 dependencies = [
  "async-trait",
  "axum",
- "azure_core",
- "azure_data_cosmos",
  "chrono",
+ "notification_contracts",
+ "notification_domain",
  "opentelemetry",
  "opentelemetry-appender-tracing",
  "opentelemetry-http",
@@ -1280,6 +1280,61 @@ dependencies = [
  "tracing-subscriber",
  "utoipa",
  "utoipa-swagger-ui",
+ "uuid",
+]
+
+[[package]]
+name = "notification-change-feed-publisher"
+version = "0.1.0"
+
+[[package]]
+name = "notification-delivery-worker"
+version = "0.1.0"
+
+[[package]]
+name = "notification_application"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "notification_domain",
+ "uuid",
+]
+
+[[package]]
+name = "notification_configuration"
+version = "0.1.0"
+
+[[package]]
+name = "notification_contracts"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "notification_domain"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde",
+ "serde_json",
+ "uuid",
+]
+
+[[package]]
+name = "notification_infrastructure"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "azure_core",
+ "azure_data_cosmos",
+ "notification_application",
+ "notification_domain",
+ "serde",
  "uuid",
 ]
 

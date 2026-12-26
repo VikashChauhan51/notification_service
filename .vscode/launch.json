@@ -2,10 +2,10 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Debug notification_service",
+      "name": "Debug notification-api",
       "type": "lldb",
       "request": "launch",
-      "program": "${workspaceFolder}\\target\\debug\\notification_service.exe",
+      "program": "${workspaceFolder}\\target\\debug\\notification-api.exe",
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "cargo build",
       "serverReadyAction": {

@@ -1,5 +1,7 @@
 # Centralized Notification Service
 
+The implementation is organized as a Cargo workspace. The HTTP application is in `apps/api`, while reusable domain, application, contracts, infrastructure, and configuration code is in `crates/`. See [architecture.md](architecture.md) and [api-specification.md](api-specification.md) for focused workspace and API references.
+
 ## Solution Architecture, Use Cases & API Specification
 
 | Attribute | Value |
