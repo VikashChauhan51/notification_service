@@ -12,7 +12,7 @@ use notification_contracts::{
     UpdateSubscriptionRequest,
 };
 
-use crate::common::errors::{CommonHttpError, ProblemDetails};
+use crate::common::errors::{CommonHttpError, ProblemDetails, ProblemError};
 
 #[utoipa::path(
     post,
@@ -38,6 +38,21 @@ pub async fn create_subscription(
         ProblemDetails::from_error(
             CommonHttpError::BadRequest,
             "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions",
+        )
+    })?;
+    request.validate().map_err(|errors| {
+        ProblemDetails::from_error(
+            CommonHttpError::UnprocessableEntity,
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions",
+        )
+        .with_detail("The subscription request contains invalid fields.")
+        .with_errors(
+            errors
+                .into_iter()
+                .map(|error| {
+                    ProblemError::new(error.error_code, error.message).with_field(error.field)
+                })
+                .collect(),
         )
     })?;
 
@@ -115,6 +130,21 @@ pub async fn update_subscription(
         ProblemDetails::from_error(
             CommonHttpError::BadRequest,
             "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}",
+        )
+    })?;
+    request.validate().map_err(|errors| {
+        ProblemDetails::from_error(
+            CommonHttpError::UnprocessableEntity,
+            "/api/v1/{tenantId}/subjects/{subjectId}/subscriptions/{subscriptionId}",
+        )
+        .with_detail("The subscription update contains invalid fields.")
+        .with_errors(
+            errors
+                .into_iter()
+                .map(|error| {
+                    ProblemError::new(error.error_code, error.message).with_field(error.field)
+                })
+                .collect(),
         )
     })?;
 

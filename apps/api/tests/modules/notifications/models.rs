@@ -106,3 +106,42 @@ fn protected_token_rejects_empty_values_and_status_enums_match_contract() {
         "completed"
     );
 }
+
+#[test]
+fn subscription_validation_returns_structured_domain_errors() {
+    use chrono::Utc;
+    use uuid::Uuid;
+
+    let subscription = Subscription {
+        id: Uuid::nil(),
+        tenant_id: " ".to_owned(),
+        r#type: " ".to_owned(),
+        origin: " ".to_owned(),
+        source: " ".to_owned(),
+        callback_url: " ".to_owned(),
+        opaque_token: None,
+        has_opaque_token: true,
+        status: SubscriptionStatus::Active,
+        created_at: Utc::now(),
+        updated_at: Utc::now(),
+        expires_at: Some(Utc::now() - chrono::Duration::seconds(1)),
+    };
+
+    let errors = subscription.validate().expect_err("invalid subscription");
+
+    assert!(errors.iter().any(|error| {
+        error.error_code == "SUBSCRIPTION.TENANT_ID.REQUIRED"
+            && error.field == "tenantId"
+            && !error.message.is_empty()
+    }));
+    assert!(
+        errors
+            .iter()
+            .any(|error| { error.error_code == "SUBSCRIPTION.OPAQUE_TOKEN.MISMATCH" })
+    );
+    assert!(
+        errors
+            .iter()
+            .any(|error| { error.error_code == "SUBSCRIPTION.EXPIRES_AT.PAST" })
+    );
+}

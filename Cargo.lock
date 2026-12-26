@@ -1311,6 +1311,7 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
+ "url",
  "utoipa",
  "uuid",
 ]

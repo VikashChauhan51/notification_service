@@ -23,10 +23,10 @@ async fn problem_details_support_custom_fields_and_create_problem_response() {
         "Retry after the current window.",
         "/notifications",
     )
-    .with_errors(vec![ProblemError {
-        code: "rate_limit.exceeded".to_owned(),
-        detail: "The request limit has been reached.".to_owned(),
-    }]);
+    .with_errors(vec![ProblemError::new(
+        "rate_limit.exceeded",
+        "The request limit has been reached.",
+    )]);
 
     let response = problem.into_response();
     assert_eq!(response.status(), StatusCode::TOO_MANY_REQUESTS);

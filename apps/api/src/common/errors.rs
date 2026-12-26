@@ -92,7 +92,24 @@ pub struct ProblemDetails {
 #[derive(Clone, Debug, Deserialize, Serialize, ToSchema)]
 pub struct ProblemError {
     pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub field: Option<String>,
     pub detail: String,
+}
+
+impl ProblemError {
+    pub fn new(code: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            field: None,
+            detail: detail.into(),
+        }
+    }
+
+    pub fn with_field(mut self, field: impl Into<String>) -> Self {
+        self.field = Some(field.into());
+        self
+    }
 }
 
 impl ProblemDetails {

@@ -40,9 +40,8 @@ fn traceparent_error(instance: &str, code: &str, detail: &str) -> Response {
     let error = CommonHttpError::BadRequest;
     ProblemDetails::from_error(error, instance)
         .with_detail(detail)
-        .with_errors(vec![ProblemError {
-            code: code.to_owned(),
-            detail: detail.to_owned(),
-        }])
+        .with_errors(vec![
+            ProblemError::new(code, detail).with_field("traceparent"),
+        ])
         .into_response()
 }

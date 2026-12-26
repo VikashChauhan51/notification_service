@@ -22,7 +22,27 @@ impl CosmosDocument for Subscription {
     }
 
     fn validate(&self) -> Result<(), &'static str> {
-        Subscription::validate(self)
+        Subscription::validate(self).map_err(|errors| {
+            errors
+                .first()
+                .map(|error| match error.error_code.as_str() {
+                    "SUBSCRIPTION.TENANT_ID.REQUIRED" => "subscription tenantId must not be empty",
+                    "SUBSCRIPTION.TYPE.REQUIRED" => "subscription type must not be empty",
+                    "SUBSCRIPTION.ORIGIN.REQUIRED" => "subscription origin must not be empty",
+                    "SUBSCRIPTION.SOURCE.REQUIRED" => "subscription source must not be empty",
+                    "SUBSCRIPTION.CALLBACK_URL.REQUIRED" => {
+                        "subscription callbackUrl must not be empty"
+                    }
+                    "SUBSCRIPTION.OPAQUE_TOKEN.MISMATCH" => {
+                        "hasOpaqueToken must match opaqueToken presence"
+                    }
+                    "SUBSCRIPTION.EXPIRES_AT.PAST" => {
+                        "subscription expiresAt must be in the future"
+                    }
+                    _ => "subscription document is invalid",
+                })
+                .unwrap_or("subscription document is invalid")
+        })
     }
 
     fn refresh_ttl(&mut self) {}
