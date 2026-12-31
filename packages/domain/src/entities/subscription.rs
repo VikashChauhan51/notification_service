@@ -47,6 +47,7 @@ pub struct Subscription {
     pub callback_url: String,
 
     /// Optional authentication token used to verify notification delivery.
+    #[serde(skip_serializing)]
     pub opaque_token: Option<String>,
 
     /// UTC timestamp indicating when the subscription was created.

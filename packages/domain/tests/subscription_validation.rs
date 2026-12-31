@@ -40,3 +40,14 @@ fn reports_all_missing_required_values() {
 
     assert_eq!(fields, ["id", "tenantId", "origin", "type", "callbackUrl"]);
 }
+
+#[test]
+fn does_not_serialize_callback_token() {
+    let mut subscription = valid_subscription();
+    subscription.opaque_token = Some("callback-secret".to_string());
+
+    let serialized = serde_json::to_string(&subscription).unwrap();
+
+    assert!(!serialized.contains("callback-secret"));
+    assert!(!serialized.contains("opaqueToken"));
+}

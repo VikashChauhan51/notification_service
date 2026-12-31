@@ -3,10 +3,12 @@ resolver = "3"
 members = [
     "apps/notification-api",
     "packages/contracts",
-    "packages/domain"
+    "packages/domain",
+    "packages/infrastructure",
 ]
 default-members = [
     "apps/notification-api",
     "packages/contracts",
-    "packages/domain"
+    "packages/domain",
+    "packages/infrastructure",
 ]
