@@ -9,9 +9,8 @@ use crate::{
     common::errors::CommonHttpError,
     common::middleware::record_request_metrics,
     crypto::{TokenCipher, TokenCipherError},
-    health,
+    features::{health, subscriptions},
     openapi::ApiDoc,
-    routes,
     state::AppState,
 };
 
@@ -32,8 +31,8 @@ pub async fn build_app_from_env() -> Result<Router, AppInitializationError> {
 
 pub fn build_app(state: Arc<AppState>) -> Router {
     Router::new()
-        .merge(health::root_routes())
-        .nest("/api/v1", routes::subscriptions::routes())
+        .merge(health::routes::routes())
+        .nest("/api/v1", subscriptions::routes::routes())
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
         .fallback(route_not_found)
         .method_not_allowed_fallback(method_not_allowed)
