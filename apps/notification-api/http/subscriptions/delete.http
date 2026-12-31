@@ -1,0 +1,9 @@
+@baseUrl = http://127.0.0.1:3000
+@tenantId = 9d6a5323-b3e2-49a5-883b-4b229727b003
+# Replace with the id returned by create.http.
+@subscriptionId = c91b9c36-e152-4e50-ae34-68f25f085700
+@traceparent = 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+
+### Delete subscription by primary key
+DELETE {{baseUrl}}/api/v1/tenants/{{tenantId}}/subscriptions/{{subscriptionId}}
+traceparent: {{traceparent}}

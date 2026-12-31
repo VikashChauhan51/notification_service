@@ -7,9 +7,9 @@
       "request": "launch",
       "program": "${workspaceFolder}\\target\\debug\\notification-api.exe",
       "cwd": "${workspaceFolder}",
-      "preLaunchTask": "cargo build",
+      "preLaunchTask": "cargo build notification-api",
       "serverReadyAction": {
-        "pattern": "127\\.0\\.0\\.1:(\\d+)",
+        "pattern": "\"listen_addr\":\"127\\.0\\.0\\.1:(\\d+)\"",
         "uriFormat": "http://127.0.0.1:%s/swagger-ui/",
         "action": "openExternally"
       }
