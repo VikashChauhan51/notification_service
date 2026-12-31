@@ -1,5 +1,3 @@
 pub mod subscription;
 
-pub use subscription::{
-    PostgresRepositoryError, PostgresSubscriptionRepository, SubscriptionRepository,
-};
+pub use subscription::SubscriptionRepository;

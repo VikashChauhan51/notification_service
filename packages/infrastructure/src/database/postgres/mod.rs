@@ -1,3 +1,3 @@
 mod config;
 
-pub use config::{PostgresConfig, PostgresConfigurationError};
+pub(crate) use config::{PostgresConfig, PostgresConfigurationError};

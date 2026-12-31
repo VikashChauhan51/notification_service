@@ -12,19 +12,19 @@ use crate::database::{
 };
 
 #[derive(Debug, Error)]
-pub enum PostgresRepositoryError {
+pub(crate) enum PostgresRepositoryError {
     #[error(transparent)]
     Configuration(#[from] PostgresConfigurationError),
     #[error("PostgreSQL connection failed")]
     Connection(#[source] sqlx::Error),
 }
 
-pub struct PostgresSubscriptionRepository {
+pub(crate) struct PostgresSubscriptionRepository {
     pool: PgPool,
 }
 
 impl PostgresSubscriptionRepository {
-    pub async fn connect(config: PostgresConfig) -> Result<Self, PostgresRepositoryError> {
+    pub(crate) async fn connect(config: PostgresConfig) -> Result<Self, PostgresRepositoryError> {
         let pool = PgPoolOptions::new()
             .max_connections(config.max_connections())
             .connect(config.database_url())
@@ -34,12 +34,8 @@ impl PostgresSubscriptionRepository {
         Ok(Self { pool })
     }
 
-    pub async fn connect_from_env() -> Result<Self, PostgresRepositoryError> {
+    pub(crate) async fn connect_from_env() -> Result<Self, PostgresRepositoryError> {
         Self::connect(PostgresConfig::from_env()?).await
-    }
-
-    pub fn from_pool(pool: PgPool) -> Self {
-        Self { pool }
     }
 }
 

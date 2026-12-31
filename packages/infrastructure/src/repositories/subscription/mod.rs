@@ -3,9 +3,7 @@ use async_trait::async_trait;
 use notification_domain::entities::subscription::Subscription;
 use uuid::Uuid;
 
-mod postgres;
-
-pub use postgres::{PostgresRepositoryError, PostgresSubscriptionRepository};
+pub(crate) mod postgres;
 
 #[async_trait]
 pub trait SubscriptionRepository: Send + Sync {

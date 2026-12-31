@@ -3,7 +3,7 @@ use std::env::{self, VarError};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
-pub enum PostgresConfigurationError {
+pub(crate) enum PostgresConfigurationError {
     #[error("required environment variable {0} is missing")]
     MissingVariable(&'static str),
     #[error("environment variable {0} is not valid Unicode")]
@@ -13,20 +13,20 @@ pub enum PostgresConfigurationError {
 }
 
 /// Connection and token-encryption settings for PostgreSQL.
-pub struct PostgresConfig {
+pub(crate) struct PostgresConfig {
     database_url: String,
     max_connections: u32,
 }
 
 impl PostgresConfig {
-    pub fn new(database_url: impl Into<String>) -> Self {
+    fn new(database_url: impl Into<String>) -> Self {
         Self {
             database_url: database_url.into(),
             max_connections: 10,
         }
     }
 
-    pub fn from_env() -> Result<Self, PostgresConfigurationError> {
+    pub(crate) fn from_env() -> Result<Self, PostgresConfigurationError> {
         let mut config = Self::new(required_variable("DATABASE_URL")?);
 
         match env::var("DATABASE_MAX_CONNECTIONS") {
