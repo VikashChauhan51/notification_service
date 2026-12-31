@@ -1,3 +1,5 @@
+pub mod codes;
+
 use serde::{Deserialize, Serialize};
 
 /// Represents a single validation error.
@@ -30,7 +32,7 @@ pub struct ValidationError {
 /// # Examples
 ///
 /// ```rust
-/// use crate::errors::{ValidationError, ValidationErrors};
+/// use notification_domain::errors::{ValidationError, ValidationErrors};
 ///
 /// let errors = ValidationErrors {
 ///     errors: vec![

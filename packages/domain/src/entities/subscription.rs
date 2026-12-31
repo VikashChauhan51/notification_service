@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{
-    errors::{ErrorCodes, ValidationError, ValidationErrors},
+    errors::{ValidationError, ValidationErrors, codes},
     validation::Validate,
 };
 
@@ -85,7 +85,7 @@ impl Validate for Subscription {
         // Validate that the subscription ID is not nil (empty).
         if self.id == Uuid::nil() {
             errors.push(ValidationError {
-                code: ErrorCodes::REQUIRED.to_string(),
+                code: codes::REQUIRED.to_string(),
                 field: "id".to_string(),
                 message: "ID is required.".to_string(),
             });
@@ -94,8 +94,8 @@ impl Validate for Subscription {
         // Validate that the tenant ID is not nil (empty).
         if self.tenant_id == Uuid::nil() {
             errors.push(ValidationError {
-                code: ErrorCodes::REQUIRED.to_string(),
-                field: "tenant_id".to_string(),
+                code: codes::REQUIRED.to_string(),
+                field: "tenantId".to_string(),
                 message: "Tenant ID is required.".to_string(),
             });
         }
@@ -103,7 +103,7 @@ impl Validate for Subscription {
         // Validate that the origin is not empty or whitespace.
         if self.origin.trim().is_empty() {
             errors.push(ValidationError {
-                code: ErrorCodes::REQUIRED.to_string(),
+                code: codes::REQUIRED.to_string(),
                 field: "origin".to_string(),
                 message: "Origin is required.".to_string(),
             });
@@ -112,7 +112,7 @@ impl Validate for Subscription {
         // Validate that the type is not empty or whitespace.
         if self.r#type.trim().is_empty() {
             errors.push(ValidationError {
-                code: ErrorCodes::REQUIRED.to_string(),
+                code: codes::REQUIRED.to_string(),
                 field: "type".to_string(),
                 message: "Type is required.".to_string(),
             });
@@ -121,8 +121,8 @@ impl Validate for Subscription {
         // Validate that the callback URL is not empty or whitespace.
         if self.callback_url.trim().is_empty() {
             errors.push(ValidationError {
-                code: ErrorCodes::REQUIRED.to_string(),
-                field: "callback_url".to_string(),
+                code: codes::REQUIRED.to_string(),
+                field: "callbackUrl".to_string(),
                 message: "Callback URL is required.".to_string(),
             });
         }

@@ -38,8 +38,5 @@ fn reports_all_missing_required_values() {
         .map(|error| error.field.as_str())
         .collect();
 
-    assert_eq!(
-        fields,
-        ["id", "tenant_id", "origin", "type", "callback_url"]
-    );
+    assert_eq!(fields, ["id", "tenantId", "origin", "type", "callbackUrl"]);
 }

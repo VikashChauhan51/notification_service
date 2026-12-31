@@ -15,8 +15,8 @@
 /// # Examples
 ///
 /// ```rust
-/// use crate::validation::Validate;
-/// use crate::errors::{ValidationError, ValidationErrors};
+/// use notification_domain::errors::{ValidationError, ValidationErrors};
+/// use notification_domain::validation::Validate;
 ///
 /// struct MyEntity {
 ///     field1: String,
