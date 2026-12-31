@@ -9,7 +9,7 @@ use utoipa::OpenApi;
 
 use crate::{
     common::errors::{ProblemDetails, ProblemFieldError},
-    features::health::handlers::HealthResponse,
+    features::health::{HealthResponse, HealthStatus},
 };
 
 #[derive(OpenApi)]
@@ -25,8 +25,8 @@ use crate::{
         crate::features::subscriptions::get_by_id::handler::get_subscription,
         crate::features::subscriptions::update_status::handler::update_subscription_status,
         crate::features::subscriptions::delete::handler::delete_subscription,
-        crate::features::health::handlers::live,
-        crate::features::health::handlers::ready
+        crate::features::health::live::handler::live,
+        crate::features::health::ready::handler::ready
     ),
     components(schemas(
         CreateSubscriptionRequest,
@@ -37,7 +37,8 @@ use crate::{
         PaginatedResponse<SubscriptionDetails>,
         ProblemDetails,
         ProblemFieldError,
-        HealthResponse
+        HealthResponse,
+        HealthStatus
     )),
     tags(
         (name = "Subscriptions", description = "Subscription management"),

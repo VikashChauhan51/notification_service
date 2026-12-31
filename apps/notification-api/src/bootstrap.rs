@@ -24,9 +24,13 @@ pub enum AppInitializationError {
 
 pub async fn build_app_from_env() -> Result<Router, AppInitializationError> {
     let token_cipher = TokenCipher::from_env()?;
-    let repository = notification_infrastructure::build_subscription_repository_from_env().await?;
+    let repositories = notification_infrastructure::build_repositories_from_env().await?;
 
-    Ok(build_app(Arc::new(AppState::new(repository, token_cipher))))
+    Ok(build_app(Arc::new(AppState::new(
+        repositories.subscription,
+        repositories.health,
+        token_cipher,
+    ))))
 }
 
 pub fn build_app(state: Arc<AppState>) -> Router {

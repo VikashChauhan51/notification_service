@@ -14,7 +14,7 @@ use notification_contracts::{
     subscription::{CreateSubscriptionRequest, CreateSubscriptionResponse, SubscriptionDetails},
 };
 use notification_domain::entities::subscription::Subscription;
-use notification_infrastructure::{DatabaseError, SubscriptionRepository};
+use notification_infrastructure::{DatabaseError, HealthRepository, SubscriptionRepository};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 use uuid::Uuid;
@@ -30,10 +30,6 @@ struct FakeRepository {
 
 #[async_trait]
 impl SubscriptionRepository for FakeRepository {
-    async fn health_check(&self) -> Result<(), DatabaseError> {
-        Ok(())
-    }
-
     async fn create(
         &self,
         subscription: &Subscription,
@@ -119,6 +115,23 @@ impl SubscriptionRepository for FakeRepository {
     }
 }
 
+struct FakeHealthRepository {
+    available: bool,
+}
+
+#[async_trait]
+impl HealthRepository for FakeHealthRepository {
+    async fn health_check(&self) -> Result<(), DatabaseError> {
+        if self.available {
+            Ok(())
+        } else {
+            Err(DatabaseError::new(std::io::Error::other(
+                "database unavailable",
+            )))
+        }
+    }
+}
+
 fn empty_page(page: PaginationRequest) -> PaginatedResponse<SubscriptionDetails> {
     PaginatedResponse {
         items: Vec::new(),
@@ -127,7 +140,11 @@ fn empty_page(page: PaginationRequest) -> PaginatedResponse<SubscriptionDetails>
 }
 
 fn test_app(repository: Arc<FakeRepository>, cipher: TokenCipher) -> axum::Router {
-    build_app(Arc::new(AppState::new(repository, cipher)))
+    build_app(Arc::new(AppState::new(
+        repository,
+        Arc::new(FakeHealthRepository { available: true }),
+        cipher,
+    )))
 }
 
 fn business_request(method: &str, uri: &str, body: Body) -> Request<Body> {
@@ -356,7 +373,20 @@ async fn health_and_openapi_routes_are_exempt_from_traceparent() {
         .await
         .unwrap();
     assert_eq!(health.status(), StatusCode::OK);
-    assert_eq!(response_json(health).await["status"], "ok");
+    assert_eq!(response_json(health).await["status"], "healthy");
+
+    let readiness = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/health/ready")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(readiness.status(), StatusCode::OK);
+    assert_eq!(response_json(readiness).await["status"], "healthy");
 
     let openapi = app
         .oneshot(
@@ -369,6 +399,12 @@ async fn health_and_openapi_routes_are_exempt_from_traceparent() {
         .unwrap();
     assert_eq!(openapi.status(), StatusCode::OK);
     let document = response_json(openapi).await;
+    let health_status_values = document["components"]["schemas"]["HealthStatus"]["enum"]
+        .as_array()
+        .unwrap();
+    for status in ["healthy", "unhealthy", "degraded"] {
+        assert!(health_status_values.iter().any(|value| value == status));
+    }
     let list_path = &document["paths"]["/api/v1/tenants/{tenant_id}/subscriptions"]["get"];
     assert!(list_path.is_object());
     assert!(
@@ -382,4 +418,26 @@ async fn health_and_openapi_routes_are_exempt_from_traceparent() {
                     && parameter["required"] == true
             })
     );
+}
+
+#[tokio::test]
+async fn readiness_returns_degraded_health_when_database_is_unavailable() {
+    let app = build_app(Arc::new(AppState::new(
+        Arc::new(FakeRepository::default()),
+        Arc::new(FakeHealthRepository { available: false }),
+        TokenCipher::new([43; 32]),
+    )));
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/health/ready")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(response_json(response).await["status"], "degraded");
 }

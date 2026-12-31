@@ -6,6 +6,6 @@ use crate::state::AppState;
 
 pub fn routes() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/health/live", get(super::handlers::live))
-        .route("/health/ready", get(super::handlers::ready))
+        .route("/health/live", get(super::live::handler::live))
+        .route("/health/ready", get(super::ready::handler::ready))
 }

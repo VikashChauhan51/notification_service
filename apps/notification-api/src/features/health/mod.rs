@@ -1,4 +1,7 @@
-pub mod handlers;
+pub mod live;
+pub mod ready;
 pub mod routes;
 
-pub use handlers::HealthResponse;
+mod response;
+
+pub use response::{HealthResponse, HealthStatus};

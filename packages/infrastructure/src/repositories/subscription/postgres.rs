@@ -5,56 +5,24 @@ use notification_contracts::{
     subscription::{CreateSubscriptionResponse, SubscriptionDetails},
 };
 use notification_domain::entities::subscription::Subscription;
-use sqlx::{
-    PgPool, Row,
-    postgres::{PgPoolOptions, PgRow},
-};
-use thiserror::Error;
+use sqlx::{PgPool, Row, postgres::PgRow};
 use uuid::Uuid;
 
 use super::SubscriptionRepository;
 use crate::database::DatabaseError;
-use crate::database::postgres::{PostgresConfig, PostgresConfigurationError};
-
-#[derive(Debug, Error)]
-pub(crate) enum PostgresRepositoryError {
-    #[error(transparent)]
-    Configuration(#[from] PostgresConfigurationError),
-    #[error("PostgreSQL connection failed")]
-    Connection(#[source] sqlx::Error),
-}
 
 pub(crate) struct PostgresSubscriptionRepository {
     pool: PgPool,
 }
 
 impl PostgresSubscriptionRepository {
-    pub(crate) async fn connect(config: PostgresConfig) -> Result<Self, PostgresRepositoryError> {
-        let pool = PgPoolOptions::new()
-            .max_connections(config.max_connections())
-            .connect(config.database_url())
-            .await
-            .map_err(PostgresRepositoryError::Connection)?;
-
-        Ok(Self { pool })
-    }
-
-    pub(crate) async fn connect_from_env() -> Result<Self, PostgresRepositoryError> {
-        Self::connect(PostgresConfig::from_env()?).await
+    pub(crate) fn new(pool: PgPool) -> Self {
+        Self { pool }
     }
 }
 
 #[async_trait]
 impl SubscriptionRepository for PostgresSubscriptionRepository {
-    async fn health_check(&self) -> Result<(), DatabaseError> {
-        sqlx::query("SELECT 1")
-            .execute(&self.pool)
-            .await
-            .map_err(DatabaseError::new)?;
-
-        Ok(())
-    }
-
     async fn create(
         &self,
         subscription: &Subscription,

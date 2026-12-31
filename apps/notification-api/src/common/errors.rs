@@ -202,21 +202,6 @@ impl CommonHttpError {
         Self::internal()
     }
 
-    pub fn readiness_failed() -> Self {
-        tracing::warn!(
-            error_code = "database_unavailable",
-            "database readiness check failed"
-        );
-        Self {
-            status: StatusCode::SERVICE_UNAVAILABLE,
-            title: "Service Unavailable",
-            detail: "The service is not ready to handle requests.",
-            code: "service_not_ready",
-            errors: None,
-            authenticate: None,
-        }
-    }
-
     pub fn token_encryption_failed() -> Self {
         tracing::error!(
             error_code = "token_encryption_failed",

@@ -15,13 +15,6 @@ pub(crate) mod postgres;
 /// Tenant IDs are used to scope listing and search operations. Operations that
 /// address a single subscription use its primary key.
 pub trait SubscriptionRepository: Send + Sync {
-    /// Checks whether the repository can reach its database.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`DatabaseError`] if the database cannot be reached.
-    async fn health_check(&self) -> Result<(), DatabaseError>;
-
     /// Persists a validated subscription entity.
     ///
     /// Callers should run the entity's domain validation before calling this
