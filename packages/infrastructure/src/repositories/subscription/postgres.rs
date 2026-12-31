@@ -46,6 +46,15 @@ impl PostgresSubscriptionRepository {
 
 #[async_trait]
 impl SubscriptionRepository for PostgresSubscriptionRepository {
+    async fn health_check(&self) -> Result<(), DatabaseError> {
+        sqlx::query("SELECT 1")
+            .execute(&self.pool)
+            .await
+            .map_err(DatabaseError::new)?;
+
+        Ok(())
+    }
+
     async fn create(
         &self,
         subscription: &Subscription,

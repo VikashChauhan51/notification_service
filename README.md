@@ -23,4 +23,20 @@ The Notification Service is responsible for:
 
 Subscription repository contracts and PostgreSQL persistence are implemented by `packages/infrastructure`. `PostgresSubscriptionRepository::connect_from_env` creates a shared connection pool. Database schema creation, migrations, and rollback are managed externally; the repository does not create tables.
 
-Configure `DATABASE_URL` before connecting. `DATABASE_MAX_CONNECTIONS` is optional and defaults to 10. Token encryption and decryption belong to the API layer: it must encrypt callback tokens before passing subscriptions to the repository and decrypt them after reads. Infrastructure stores the supplied ciphertext bytes without managing encryption keys.
+Configure `DATABASE_URL` before connecting. `DATABASE_MAX_CONNECTIONS` is optional and defaults to 10.
+
+The API requires `CALLBACK_TOKEN_ENCRYPTION_KEY`, a standard-Base64-encoded 32-byte key. Callback tokens are encrypted with AES-256-GCM using a fresh random nonce. The tenant ID, subscription ID, and creation timestamp are authenticated as associated data so ciphertext cannot be moved between subscription records. The encoded envelope is stored by infrastructure; the key is never stored in the database. Keep the key stable and do not rotate it without re-encrypting existing tokens.
+
+The API listens on `127.0.0.1:3000` by default; set `API_LISTEN_ADDR` to override it. OTLP export is optional and enabled only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so local development does not require a collector.
+
+## API endpoints
+
+Business routes require a valid W3C `traceparent` header and are mounted under `/api/v1`:
+
+- `POST /api/v1/tenants/{tenant_id}/subscriptions`
+- `GET /api/v1/tenants/{tenant_id}/subscriptions` (optional `page`, `pageSize`, and `search` query parameters)
+- `GET /api/v1/tenants/{tenant_id}/subscriptions/{subscription_id}`
+- `PATCH /api/v1/tenants/{tenant_id}/subscriptions/{subscription_id}/status`
+- `DELETE /api/v1/tenants/{tenant_id}/subscriptions/{subscription_id}`
+
+Health probes (`/health/live`, `/health/ready`), Swagger UI (`/swagger-ui/`), and the OpenAPI document (`/api-docs/openapi.json`) are outside that prefix and do not require `traceparent`. Authentication and authorization are not implemented yet; tenant IDs in URLs are not an authorization boundary.
