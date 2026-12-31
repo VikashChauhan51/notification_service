@@ -1,13 +1,16 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use notification_domain::entities::subscription::Subscription;
-use sqlx::{PgPool, Row, postgres::PgPoolOptions};
+use sqlx::{
+    PgPool, Row,
+    postgres::{PgPoolOptions, PgRow},
+};
 use thiserror::Error;
 use uuid::Uuid;
 
 use super::SubscriptionRepository;
 use crate::database::{
-    DatabaseError,
+    DatabaseError, DatabasePage, DatabasePageRequest,
     postgres::{PostgresConfig, PostgresConfigurationError},
 };
 
@@ -81,7 +84,6 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
 
     async fn find_by_id(
         &self,
-        tenant_id: Uuid,
         subscription_id: Uuid,
     ) -> Result<Option<Subscription>, DatabaseError> {
         let row = sqlx::query(
@@ -97,10 +99,9 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
                 updated_at,
                 status
             FROM subscriptions
-            WHERE tenant_id = $1 AND id = $2
+            WHERE id = $1
             "#,
         )
-        .bind(tenant_id)
         .bind(subscription_id)
         .fetch_optional(&self.pool)
         .await
@@ -110,30 +111,161 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
             return Ok(None);
         };
 
-        let encrypted_token: Option<Vec<u8>> = row
-            .try_get("opaque_token_ciphertext")
-            .map_err(DatabaseError::new)?;
-        let opaque_token = encrypted_token
-            .map(String::from_utf8)
-            .transpose()
+        subscription_from_row(row).map(Some)
+    }
+
+    async fn list_by_tenant(
+        &self,
+        tenant_id: Uuid,
+        page: DatabasePageRequest,
+    ) -> Result<DatabasePage<Subscription>, DatabaseError> {
+        load_subscription_page(&self.pool, tenant_id, None, page).await
+    }
+
+    async fn search_by_tenant(
+        &self,
+        tenant_id: Uuid,
+        search_value: &str,
+        page: DatabasePageRequest,
+    ) -> Result<DatabasePage<Subscription>, DatabaseError> {
+        load_subscription_page(&self.pool, tenant_id, Some(search_value), page).await
+    }
+
+    async fn update_status(
+        &self,
+        subscription_id: Uuid,
+        status: &str,
+    ) -> Result<Option<Subscription>, DatabaseError> {
+        let row = sqlx::query(
+            r#"
+            UPDATE subscriptions
+            SET status = $1, updated_at = NOW()
+            WHERE id = $2
+            RETURNING
+                id,
+                tenant_id,
+                origin,
+                notification_type,
+                callback_url,
+                opaque_token_ciphertext,
+                created_at,
+                updated_at,
+                status
+            "#,
+        )
+        .bind(status)
+        .bind(subscription_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(DatabaseError::new)?;
+
+        row.map(subscription_from_row).transpose()
+    }
+
+    async fn delete(&self, subscription_id: Uuid) -> Result<bool, DatabaseError> {
+        let result = sqlx::query("DELETE FROM subscriptions WHERE id = $1")
+            .bind(subscription_id)
+            .execute(&self.pool)
+            .await
             .map_err(DatabaseError::new)?;
 
-        Ok(Some(Subscription {
-            id: row.try_get("id").map_err(DatabaseError::new)?,
-            tenant_id: row.try_get("tenant_id").map_err(DatabaseError::new)?,
-            origin: row.try_get("origin").map_err(DatabaseError::new)?,
-            r#type: row
-                .try_get("notification_type")
-                .map_err(DatabaseError::new)?,
-            callback_url: row.try_get("callback_url").map_err(DatabaseError::new)?,
-            opaque_token,
-            created_at: row
-                .try_get::<DateTime<Utc>, _>("created_at")
-                .map_err(DatabaseError::new)?,
-            updated_at: row
-                .try_get::<Option<DateTime<Utc>>, _>("updated_at")
-                .map_err(DatabaseError::new)?,
-            status: row.try_get("status").map_err(DatabaseError::new)?,
-        }))
+        Ok(result.rows_affected() > 0)
     }
+}
+
+async fn load_subscription_page(
+    pool: &PgPool,
+    tenant_id: Uuid,
+    search_value: Option<&str>,
+    page: DatabasePageRequest,
+) -> Result<DatabasePage<Subscription>, DatabaseError> {
+    let total_count: i64 = sqlx::query_scalar(
+        r#"
+        SELECT COUNT(*)
+        FROM subscriptions
+        WHERE tenant_id = $1
+          AND (
+              $2::TEXT IS NULL
+              OR strpos(lower(origin), lower($2)) > 0
+              OR strpos(lower(notification_type), lower($2)) > 0
+          )
+        "#,
+    )
+    .bind(tenant_id)
+    .bind(search_value)
+    .fetch_one(pool)
+    .await
+    .map_err(DatabaseError::new)?;
+
+    let rows = sqlx::query(
+        r#"
+        SELECT
+            id,
+            tenant_id,
+            origin,
+            notification_type,
+            callback_url,
+            opaque_token_ciphertext,
+            created_at,
+            updated_at,
+            status
+        FROM subscriptions
+        WHERE tenant_id = $1
+          AND (
+              $2::TEXT IS NULL
+              OR strpos(lower(origin), lower($2)) > 0
+              OR strpos(lower(notification_type), lower($2)) > 0
+          )
+        ORDER BY created_at DESC, id
+        LIMIT $3 OFFSET $4
+        "#,
+    )
+    .bind(tenant_id)
+    .bind(search_value)
+    .bind(page.page_size() as i64)
+    .bind(page.offset())
+    .fetch_all(pool)
+    .await
+    .map_err(DatabaseError::new)?;
+
+    let items = rows
+        .into_iter()
+        .map(subscription_from_row)
+        .collect::<Result<Vec<_>, _>>()?;
+    let total_count = u64::try_from(total_count).map_err(DatabaseError::new)?;
+
+    Ok(DatabasePage {
+        items,
+        page: page.page(),
+        page_size: page.page_size(),
+        total_count,
+    })
+}
+
+fn subscription_from_row(row: PgRow) -> Result<Subscription, DatabaseError> {
+    let encrypted_token: Option<Vec<u8>> = row
+        .try_get("opaque_token_ciphertext")
+        .map_err(DatabaseError::new)?;
+    let opaque_token = encrypted_token
+        .map(String::from_utf8)
+        .transpose()
+        .map_err(DatabaseError::new)?;
+
+    Ok(Subscription {
+        id: row.try_get("id").map_err(DatabaseError::new)?,
+        tenant_id: row.try_get("tenant_id").map_err(DatabaseError::new)?,
+        origin: row.try_get("origin").map_err(DatabaseError::new)?,
+        r#type: row
+            .try_get("notification_type")
+            .map_err(DatabaseError::new)?,
+        callback_url: row.try_get("callback_url").map_err(DatabaseError::new)?,
+        opaque_token,
+        created_at: row
+            .try_get::<DateTime<Utc>, _>("created_at")
+            .map_err(DatabaseError::new)?,
+        updated_at: row
+            .try_get::<Option<DateTime<Utc>>, _>("updated_at")
+            .map_err(DatabaseError::new)?,
+        status: row.try_get("status").map_err(DatabaseError::new)?,
+    })
 }
