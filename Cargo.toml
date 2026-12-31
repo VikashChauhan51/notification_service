@@ -1,20 +1,12 @@
 [workspace]
 resolver = "3"
 members = [
-    "apps/api",
-    "apps/change-feed-publisher",
-    "apps/delivery-worker",
-    "crates/domain",
-    "crates/application",
-    "crates/contracts",
-    "crates/infrastructure",
-    "crates/configuration",
+    "apps/notification-api",
+    "packages/contracts",
+    "packages/domain"
 ]
 default-members = [
-    "apps/api",
-    "crates/domain",
-    "crates/application",
-    "crates/contracts",
-    "crates/infrastructure",
-    "crates/configuration",
+    "apps/notification-api",
+    "packages/contracts",
+    "packages/domain"
 ]
