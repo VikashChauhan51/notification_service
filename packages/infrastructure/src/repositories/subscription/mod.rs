@@ -1,6 +1,9 @@
 use crate::database::DatabaseError;
-use crate::database::{DatabasePage, DatabasePageRequest};
 use async_trait::async_trait;
+use notification_contracts::{
+    pagination::{PaginatedResponse, PaginationRequest},
+    subscription::{CreateSubscriptionResponse, SubscriptionDetails},
+};
 use notification_domain::entities::subscription::Subscription;
 use uuid::Uuid;
 
@@ -12,24 +15,34 @@ pub(crate) mod postgres;
 /// Tenant IDs are used to scope listing and search operations. Operations that
 /// address a single subscription use its primary key.
 pub trait SubscriptionRepository: Send + Sync {
-    /// Persists a subscription.
+    /// Persists a validated subscription entity.
     ///
-    /// The repository stores `opaque_token` exactly as supplied and does not
-    /// encrypt or decrypt it. Callers must encrypt the token before persistence.
+    /// Callers should run the entity's domain validation before calling this
+    /// method.
+    ///
+    /// The entity's `opaque_token`, when present, must contain its encrypted
+    /// value. This repository does not encrypt or decrypt tokens.
     ///
     /// # Arguments
     ///
-    /// * `subscription` - Subscription data to persist.
+    /// * `subscription` - Validated domain entity to persist.
+    ///
+    /// # Returns
+    ///
+    /// The created subscription response. The token value is never returned.
     ///
     /// # Errors
     ///
     /// Returns [`DatabaseError`] if the database operation fails.
-    async fn create(&self, subscription: &Subscription) -> Result<(), DatabaseError>;
+    async fn create(
+        &self,
+        subscription: &Subscription,
+    ) -> Result<CreateSubscriptionResponse, DatabaseError>;
 
     /// Finds a subscription by its primary key.
     ///
-    /// The returned `opaque_token`, if present, is the stored ciphertext.
-    /// Callers are responsible for decrypting it.
+    /// The returned entity contains the stored encrypted token, if configured.
+    /// Callers are responsible for decrypting it before use.
     ///
     /// # Arguments
     ///
@@ -37,7 +50,7 @@ pub trait SubscriptionRepository: Send + Sync {
     ///
     /// # Returns
     ///
-    /// The subscription if one exists; otherwise, `None`.
+    /// The domain entity if one exists; otherwise, `None`.
     ///
     /// # Errors
     ///
@@ -59,7 +72,7 @@ pub trait SubscriptionRepository: Send + Sync {
     ///
     /// # Returns
     ///
-    /// A page containing the matching subscriptions and total match count.
+    /// A paginated response containing subscription details and pagination metadata.
     ///
     /// # Errors
     ///
@@ -67,8 +80,8 @@ pub trait SubscriptionRepository: Send + Sync {
     async fn list_by_tenant(
         &self,
         tenant_id: Uuid,
-        page: DatabasePageRequest,
-    ) -> Result<DatabasePage<Subscription>, DatabaseError>;
+        page: PaginationRequest,
+    ) -> Result<PaginatedResponse<SubscriptionDetails>, DatabaseError>;
 
     /// Searches a tenant's subscriptions by origin or notification type.
     ///
@@ -83,7 +96,7 @@ pub trait SubscriptionRepository: Send + Sync {
     ///
     /// # Returns
     ///
-    /// A page containing the matching subscriptions and total match count.
+    /// A paginated response containing subscription details and pagination metadata.
     ///
     /// # Errors
     ///
@@ -92,8 +105,8 @@ pub trait SubscriptionRepository: Send + Sync {
         &self,
         tenant_id: Uuid,
         search_value: &str,
-        page: DatabasePageRequest,
-    ) -> Result<DatabasePage<Subscription>, DatabaseError>;
+        page: PaginationRequest,
+    ) -> Result<PaginatedResponse<SubscriptionDetails>, DatabaseError>;
 
     /// Updates a subscription's status by its primary key.
     ///
@@ -104,7 +117,7 @@ pub trait SubscriptionRepository: Send + Sync {
     ///
     /// # Returns
     ///
-    /// The updated subscription if one exists; otherwise, `None`.
+    /// Updated subscription details if one exists; otherwise, `None`.
     ///
     /// # Errors
     ///
@@ -113,7 +126,7 @@ pub trait SubscriptionRepository: Send + Sync {
         &self,
         subscription_id: Uuid,
         status: &str,
-    ) -> Result<Option<Subscription>, DatabaseError>;
+    ) -> Result<Option<SubscriptionDetails>, DatabaseError>;
 
     /// Deletes a subscription by its primary key.
     ///

@@ -1,5 +1,9 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use notification_contracts::{
+    pagination::{PaginatedResponse, Pagination, PaginationRequest},
+    subscription::{CreateSubscriptionResponse, SubscriptionDetails},
+};
 use notification_domain::entities::subscription::Subscription;
 use sqlx::{
     PgPool, Row,
@@ -9,10 +13,8 @@ use thiserror::Error;
 use uuid::Uuid;
 
 use super::SubscriptionRepository;
-use crate::database::{
-    DatabaseError, DatabasePage, DatabasePageRequest,
-    postgres::{PostgresConfig, PostgresConfigurationError},
-};
+use crate::database::DatabaseError;
+use crate::database::postgres::{PostgresConfig, PostgresConfigurationError};
 
 #[derive(Debug, Error)]
 pub(crate) enum PostgresRepositoryError {
@@ -44,8 +46,11 @@ impl PostgresSubscriptionRepository {
 
 #[async_trait]
 impl SubscriptionRepository for PostgresSubscriptionRepository {
-    async fn create(&self, subscription: &Subscription) -> Result<(), DatabaseError> {
-        sqlx::query(
+    async fn create(
+        &self,
+        subscription: &Subscription,
+    ) -> Result<CreateSubscriptionResponse, DatabaseError> {
+        let row = sqlx::query(
             r#"
             INSERT INTO subscriptions (
                 id,
@@ -59,6 +64,16 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
                 status
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            RETURNING
+                id,
+                tenant_id,
+                origin,
+                notification_type,
+                callback_url,
+                opaque_token_ciphertext,
+                created_at,
+                updated_at,
+                status
             "#,
         )
         .bind(subscription.id)
@@ -75,11 +90,11 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
         .bind(subscription.created_at)
         .bind(subscription.updated_at)
         .bind(&subscription.status)
-        .execute(&self.pool)
+        .fetch_one(&self.pool)
         .await
         .map_err(DatabaseError::new)?;
 
-        Ok(())
+        create_response_from_row(row)
     }
 
     async fn find_by_id(
@@ -117,8 +132,8 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
     async fn list_by_tenant(
         &self,
         tenant_id: Uuid,
-        page: DatabasePageRequest,
-    ) -> Result<DatabasePage<Subscription>, DatabaseError> {
+        page: PaginationRequest,
+    ) -> Result<PaginatedResponse<SubscriptionDetails>, DatabaseError> {
         load_subscription_page(&self.pool, tenant_id, None, page).await
     }
 
@@ -126,8 +141,8 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
         &self,
         tenant_id: Uuid,
         search_value: &str,
-        page: DatabasePageRequest,
-    ) -> Result<DatabasePage<Subscription>, DatabaseError> {
+        page: PaginationRequest,
+    ) -> Result<PaginatedResponse<SubscriptionDetails>, DatabaseError> {
         load_subscription_page(&self.pool, tenant_id, Some(search_value), page).await
     }
 
@@ -135,7 +150,7 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
         &self,
         subscription_id: Uuid,
         status: &str,
-    ) -> Result<Option<Subscription>, DatabaseError> {
+    ) -> Result<Option<SubscriptionDetails>, DatabaseError> {
         let row = sqlx::query(
             r#"
             UPDATE subscriptions
@@ -143,13 +158,8 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
             WHERE id = $2
             RETURNING
                 id,
-                tenant_id,
                 origin,
                 notification_type,
-                callback_url,
-                opaque_token_ciphertext,
-                created_at,
-                updated_at,
                 status
             "#,
         )
@@ -159,7 +169,7 @@ impl SubscriptionRepository for PostgresSubscriptionRepository {
         .await
         .map_err(DatabaseError::new)?;
 
-        row.map(subscription_from_row).transpose()
+        row.map(subscription_details_from_row).transpose()
     }
 
     async fn delete(&self, subscription_id: Uuid) -> Result<bool, DatabaseError> {
@@ -177,8 +187,8 @@ async fn load_subscription_page(
     pool: &PgPool,
     tenant_id: Uuid,
     search_value: Option<&str>,
-    page: DatabasePageRequest,
-) -> Result<DatabasePage<Subscription>, DatabaseError> {
+    page: PaginationRequest,
+) -> Result<PaginatedResponse<SubscriptionDetails>, DatabaseError> {
     let total_count: i64 = sqlx::query_scalar(
         r#"
         SELECT COUNT(*)
@@ -201,13 +211,8 @@ async fn load_subscription_page(
         r#"
         SELECT
             id,
-            tenant_id,
             origin,
             notification_type,
-            callback_url,
-            opaque_token_ciphertext,
-            created_at,
-            updated_at,
             status
         FROM subscriptions
         WHERE tenant_id = $1
@@ -223,22 +228,42 @@ async fn load_subscription_page(
     .bind(tenant_id)
     .bind(search_value)
     .bind(page.page_size() as i64)
-    .bind(page.offset())
+    .bind(i64::try_from(page.offset()).map_err(DatabaseError::new)?)
     .fetch_all(pool)
     .await
     .map_err(DatabaseError::new)?;
 
     let items = rows
         .into_iter()
-        .map(subscription_from_row)
+        .map(subscription_details_from_row)
         .collect::<Result<Vec<_>, _>>()?;
     let total_count = u64::try_from(total_count).map_err(DatabaseError::new)?;
 
-    Ok(DatabasePage {
+    Ok(PaginatedResponse {
         items,
-        page: page.page(),
-        page_size: page.page_size(),
-        total_count,
+        pagination: Pagination::from_request(page, total_count),
+    })
+}
+
+fn create_response_from_row(row: PgRow) -> Result<CreateSubscriptionResponse, DatabaseError> {
+    Ok(CreateSubscriptionResponse {
+        id: row.try_get("id").map_err(DatabaseError::new)?,
+        tenant_id: row.try_get("tenant_id").map_err(DatabaseError::new)?,
+        origin: row.try_get("origin").map_err(DatabaseError::new)?,
+        r#type: row
+            .try_get("notification_type")
+            .map_err(DatabaseError::new)?,
+        callback_url: row.try_get("callback_url").map_err(DatabaseError::new)?,
+        has_opaque_token: row
+            .try_get("has_opaque_token")
+            .map_err(DatabaseError::new)?,
+        created_at: row
+            .try_get::<DateTime<Utc>, _>("created_at")
+            .map_err(DatabaseError::new)?,
+        updated_at: row
+            .try_get::<Option<DateTime<Utc>>, _>("updated_at")
+            .map_err(DatabaseError::new)?,
+        status: row.try_get("status").map_err(DatabaseError::new)?,
     })
 }
 
@@ -265,6 +290,17 @@ fn subscription_from_row(row: PgRow) -> Result<Subscription, DatabaseError> {
             .map_err(DatabaseError::new)?,
         updated_at: row
             .try_get::<Option<DateTime<Utc>>, _>("updated_at")
+            .map_err(DatabaseError::new)?,
+        status: row.try_get("status").map_err(DatabaseError::new)?,
+    })
+}
+
+fn subscription_details_from_row(row: PgRow) -> Result<SubscriptionDetails, DatabaseError> {
+    Ok(SubscriptionDetails {
+        id: row.try_get("id").map_err(DatabaseError::new)?,
+        origin: row.try_get("origin").map_err(DatabaseError::new)?,
+        r#type: row
+            .try_get("notification_type")
             .map_err(DatabaseError::new)?,
         status: row.try_get("status").map_err(DatabaseError::new)?,
     })
