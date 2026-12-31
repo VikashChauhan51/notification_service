@@ -38,8 +38,8 @@ pub struct CreateSubscriptionRequest {
 /// Provides a safe debug representation of the subscription request.
 ///
 /// Sensitive fields are redacted to prevent accidental exposure in logs and diagnostic output.
-impl fmt::Debug for CreateSubscriptionRequest {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl std::fmt::Debug for CreateSubscriptionRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("CreateSubscriptionRequest")
             .field("origin", &self.origin)
             .field("type", &self.r#type)

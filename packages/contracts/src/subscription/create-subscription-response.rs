@@ -12,7 +12,7 @@ use uuid::Uuid;
 ///
 /// Contains the subscription details, including its unique identifier,
 /// tenant information, callback endpoint, authentication configuration,
-/// lifecycle timestamps, and current status.
+/// timestamps, and current status.
 ///
 /// The actual opaque authentication token is never returned.
 ///
@@ -65,9 +65,9 @@ pub struct CreateSubscriptionResponse {
     pub created_at: DateTime<Utc>,
 
     /// UTC timestamp indicating when the subscription was last updated.
-    #[schema(value_type = String, format = DateTime)]
-    pub updated_at: DateTime<Utc>,
+    #[schema(value_type = String, format = Option<DateTime>)]
+    pub updated_at: Option<DateTime<Utc>>,
 
-    /// Current lifecycle status of the subscription.
+    /// Current status of the subscription.
     pub status: String,
 }
