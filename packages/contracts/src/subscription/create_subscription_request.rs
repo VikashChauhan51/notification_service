@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-/// Represents a request to create a new notification subscription.
+/// Request contract for creating a notification subscription.
 ///
 /// A subscription registers an external service endpoint that will receive
 /// notifications for a specific origin and notification type.

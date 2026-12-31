@@ -3,12 +3,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
-use uuid::Uuid;
-
-/// Represents the response returned after successfully creating a notification subscription.
+/// Response contract returned after successfully creating a subscription.
 ///
 /// Contains the subscription details, including its unique identifier,
 /// tenant information, callback endpoint, authentication configuration,
@@ -65,7 +60,7 @@ pub struct CreateSubscriptionResponse {
     pub created_at: DateTime<Utc>,
 
     /// UTC timestamp indicating when the subscription was last updated.
-    #[schema(value_type = String, format = Option<DateTime>)]
+    #[schema(value_type = Option<String>, format = DateTime)]
     pub updated_at: Option<DateTime<Utc>>,
 
     /// Current status of the subscription.
